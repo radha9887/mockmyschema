@@ -1,0 +1,46 @@
+version: "1.0"
+locale: en_US
+
+tables:
+  users:
+    rows: 1000
+    columns:
+      id:
+        type: sequence
+        primary_key: true
+      name:
+        type: name
+      email:
+        type: email
+        unique: true
+      age:
+        type: int
+        min_value: 18
+        max_value: 80
+        distribution: normal
+      created_at:
+        type: datetime
+        start: "2023-01-01"
+        end: "2024-12-31"
+
+  posts:
+    rows: 5000
+    columns:
+      id:
+        type: sequence
+        primary_key: true
+      user_id:
+        type: ref
+        table: users
+        column: id
+        distribution: zipf
+      title:
+        type: string
+        min_length: 10
+        max_length: 100
+      content:
+        type: text
+      published_at:
+        type: datetime
+        after: users.created_at
+        end: "2024-12-31"

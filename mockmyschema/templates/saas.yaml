@@ -1,0 +1,108 @@
+version: "1.0"
+locale: en_US
+
+tables:
+  organizations:
+    rows: 5_000
+    columns:
+      org_id:
+        type: uuid
+        primary_key: true
+      name:
+        type: company
+      domain:
+        type: string
+        prefix: ""
+        suffix: ".com"
+        min_length: 5
+        max_length: 20
+        unique: true
+      plan:
+        type: enum
+        values: [starter, professional, enterprise]
+        weights: [60, 30, 10]
+      created_at:
+        type: datetime
+        start: "2020-01-01"
+        end: "2024-12-31"
+
+  users:
+    rows: 50_000
+    columns:
+      user_id:
+        type: uuid
+        primary_key: true
+      org_id:
+        type: ref
+        table: organizations
+        column: org_id
+        distribution: zipf
+      email:
+        type: email
+        unique: true
+      first_name:
+        type: first_name
+      last_name:
+        type: last_name
+      role:
+        type: enum
+        values: [admin, editor, viewer, guest]
+        weights: [5, 20, 60, 15]
+      is_active:
+        type: bool
+        true_pct: 0.85
+      joined_at:
+        type: datetime
+        after: organizations.created_at
+        end: "2024-12-31"
+
+  projects:
+    rows: 25_000
+    columns:
+      project_id:
+        type: uuid
+        primary_key: true
+      org_id:
+        type: ref
+        table: organizations
+        column: org_id
+        distribution: uniform
+      name:
+        type: string
+        min_length: 5
+        max_length: 50
+      description:
+        type: text
+      status:
+        type: enum
+        values: [active, archived, deleted]
+        weights: [70, 25, 5]
+      created_at:
+        type: datetime
+        after: organizations.created_at
+        end: "2024-12-31"
+
+  activities:
+    rows: 1_000_000
+    columns:
+      activity_id:
+        type: sequence
+        primary_key: true
+      user_id:
+        type: ref
+        table: users
+        column: user_id
+        distribution: zipf
+      project_id:
+        type: ref
+        table: projects
+        column: project_id
+        distribution: zipf
+      action:
+        type: enum
+        values: [view, edit, create, delete, share, comment]
+        weights: [40, 25, 15, 5, 10, 5]
+      timestamp:
+        type: datetime
+        after: users.joined_at
+        end: "2024-12-31"

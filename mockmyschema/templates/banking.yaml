@@ -1,0 +1,90 @@
+version: "1.0"
+locale: en_US
+
+tables:
+  customers:
+    rows: 50_000
+    columns:
+      customer_id:
+        type: uuid
+        primary_key: true
+      first_name:
+        type: first_name
+      last_name:
+        type: last_name
+      email:
+        type: email
+        unique: true
+      phone:
+        type: phone
+      date_of_birth:
+        type: date
+        start: "1950-01-01"
+        end: "2005-12-31"
+        distribution: normal
+      address:
+        type: address
+      city:
+        type: city
+      account_opened:
+        type: datetime
+        start: "2010-01-01"
+        end: "2024-12-31"
+
+  accounts:
+    rows: 75_000
+    columns:
+      account_id:
+        type: sequence
+        primary_key: true
+      customer_id:
+        type: ref
+        table: customers
+        column: customer_id
+        distribution: zipf
+      account_type:
+        type: enum
+        values: [checking, savings, credit, loan]
+        weights: [40, 35, 20, 5]
+      balance:
+        type: decimal
+        min_value: -5000.00
+        max_value: 100000.00
+        precision: 15
+        scale: 2
+        distribution: lognormal
+      opened_date:
+        type: datetime
+        after: customers.account_opened
+        end: "2024-12-31"
+
+  transactions:
+    rows: 2_000_000
+    columns:
+      transaction_id:
+        type: uuid
+        primary_key: true
+      account_id:
+        type: ref
+        table: accounts
+        column: account_id
+        distribution: zipf
+      transaction_type:
+        type: enum
+        values: [deposit, withdrawal, transfer, fee, interest]
+        weights: [30, 25, 25, 15, 5]
+      amount:
+        type: decimal
+        min_value: -10000.00
+        max_value: 10000.00
+        precision: 15
+        scale: 2
+        distribution: lognormal
+      description:
+        type: string
+        min_length: 10
+        max_length: 100
+      transaction_date:
+        type: datetime
+        after: accounts.opened_date
+        end: "2024-12-31"

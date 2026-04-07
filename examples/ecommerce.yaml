@@ -1,0 +1,87 @@
+version: "1.0"
+locale: en_US
+
+tables:
+  customers:
+    rows: 10_000
+    columns:
+      customer_id:
+        type: uuid
+        primary_key: true
+      first_name:
+        type: first_name
+      last_name:
+        type: last_name
+      email:
+        type: email
+        unique: true
+      phone:
+        type: phone
+      address:
+        type: address
+      city:
+        type: city
+      country:
+        type: country
+      tier:
+        type: enum
+        values: [bronze, silver, gold, platinum]
+        weights: [50, 30, 15, 5]
+      signup_date:
+        type: datetime
+        start: "2020-01-01"
+        end: "2024-12-31"
+
+  products:
+    rows: 1_000
+    columns:
+      product_id:
+        type: sequence
+        primary_key: true
+      name:
+        type: string
+        min_length: 5
+        max_length: 50
+      category:
+        type: enum
+        values: [electronics, clothing, books, home, sports]
+        weights: [25, 25, 20, 20, 10]
+      price:
+        type: decimal
+        min_value: 5.99
+        max_value: 999.99
+        precision: 10
+        scale: 2
+        distribution: lognormal
+      stock_quantity:
+        type: int
+        min_value: 0
+        max_value: 1000
+        distribution: exponential
+
+  orders:
+    rows: 25_000
+    columns:
+      order_id:
+        type: sequence
+        primary_key: true
+      customer_id:
+        type: ref
+        table: customers
+        column: customer_id
+        distribution: zipf
+      order_date:
+        type: datetime
+        after: customers.signup_date
+        end: "2024-12-31"
+      status:
+        type: enum
+        values: [pending, processing, shipped, delivered, cancelled]
+        weights: [5, 10, 25, 55, 5]
+      total:
+        type: decimal
+        min_value: 10.00
+        max_value: 5000.00
+        precision: 10
+        scale: 2
+        distribution: lognormal
