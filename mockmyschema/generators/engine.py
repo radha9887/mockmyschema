@@ -8,6 +8,7 @@ from pathlib import Path
 from ..schema.models import SchemaDef, TableDef, ColumnDef
 from ..schema.resolver import DependencyResolver
 from ..writers.csv_writer import CSVWriter
+from ..writers.sql_writer import SQLWriter
 from .primitives import PrimitiveGenerator
 from .semantic import SemanticGenerator
 from .reference import ReferenceGenerator
@@ -17,33 +18,37 @@ from .temporal import TemporalGenerator
 class GenerationEngine:
     """Main engine for generating mock data from schema definitions."""
     
-    def __init__(self, schema: SchemaDef, output_dir: str = "./output", 
-                 seed: Optional[int] = None, verbose: bool = True):
+    def __init__(self, schema: SchemaDef, output_dir: str = "./output",
+                 seed: Optional[int] = None, verbose: bool = True,
+                 output_format: str = "csv"):
         """
         Initialize the generation engine.
-        
+
         Args:
             schema: Parsed schema definition
             output_dir: Output directory for generated files
             seed: Random seed for reproducible generation
             verbose: Whether to print progress information
+            output_format: Output format - "csv", "sql", or "both"
         """
         self.schema = schema
         self.output_dir = Path(output_dir)
         self.seed = seed or schema.seed
         self.verbose = verbose
-        
+        self.output_format = output_format
+
         # Initialize generators
         self.primitive_gen = PrimitiveGenerator(seed=self.seed)
         self.semantic_gen = SemanticGenerator(locale=schema.locale, seed=self.seed)
         self.reference_gen = ReferenceGenerator(seed=self.seed)
         self.temporal_gen = TemporalGenerator(seed=self.seed)
-        
+
         # Initialize dependency resolver
         self.resolver = DependencyResolver(schema)
-        
-        # Initialize writer
+
+        # Initialize writers
         self.writer = CSVWriter()
+        self.sql_writer = SQLWriter()
         
         # Storage for generated data (for reference pools)
         self.generated_data: Dict[str, Dict[str, List[Any]]] = {}
@@ -117,45 +122,68 @@ class GenerationEngine:
             Path to the generated CSV file
         """
         table_def = self.schema.tables[table_name]
-        output_file = self.output_dir / f"{table_name}.csv"
-        
+
+        # Determine output files based on format
+        output_files = []
+        csv_file = self.output_dir / f"{table_name}.csv"
+        sql_file = self.output_dir / f"{table_name}.sql"
+
+        write_csv = self.output_format in ("csv", "both")
+        write_sql = self.output_format in ("sql", "both")
+
         # Initialize storage for this table
         self.generated_data[table_name] = {}
-        
+
         # Generate data in chunks
         total_rows = table_def.rows
         chunk_size = table_def.chunk_size
-        
+
         header_written = False
-        
+
         for chunk_start in range(0, total_rows, chunk_size):
             chunk_end = min(chunk_start + chunk_size, total_rows)
             chunk_rows = chunk_end - chunk_start
-            
+
             if self.verbose and total_rows > chunk_size:
                 progress = (chunk_end / total_rows) * 100
                 print(f"  📦 Chunk {chunk_start:,}-{chunk_end:,} ({progress:.1f}%)")
-            
+
             # Generate chunk data
             chunk_data = self._generate_table_chunk(table_def, chunk_rows)
-            
-            # Write chunk to file
-            self.writer.write_chunk(
-                output_file, 
-                chunk_data, 
-                write_header=not header_written
-            )
+
+            # Write CSV
+            if write_csv:
+                self.writer.write_chunk(
+                    csv_file,
+                    chunk_data,
+                    write_header=not header_written
+                )
+
+            # Write SQL
+            if write_sql:
+                self.sql_writer.write_chunk(
+                    sql_file,
+                    chunk_data,
+                    table_name=table_name,
+                    write_header=not header_written
+                )
+
             header_written = True
-            
+
             # Store data for reference pools (only store a subset to save memory)
             if chunk_start == 0:  # Only store first chunk for reference pools
                 for col_name, values in chunk_data.items():
                     self.generated_data[table_name][col_name] = values
-        
+
         # Register reference pools for other tables to use
         self._register_reference_pools(table_name, table_def)
-        
-        return str(output_file)
+
+        if write_csv:
+            output_files.append(str(csv_file))
+        if write_sql:
+            output_files.append(str(sql_file))
+
+        return output_files[0] if len(output_files) == 1 else ", ".join(output_files)
     
     def _generate_table_chunk(self, table_def: TableDef, chunk_size: int) -> Dict[str, List[Any]]:
         """Generate a chunk of data for a table."""

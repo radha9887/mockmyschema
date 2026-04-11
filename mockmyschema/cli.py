@@ -35,9 +35,11 @@ def main():
 @click.option('--quiet', is_flag=True, help='Suppress progress output')
 @click.option('--validate-only', is_flag=True, help='Only validate schema without generating data')
 @click.option('--stats', is_flag=True, help='Show generation statistics')
-def generate(schema_file: Path, output_dir: Path, seed: Optional[int], 
-            chunk_size: Optional[int], compress: bool, quiet: bool, 
-            validate_only: bool, stats: bool):
+@click.option('--format', 'output_format', type=click.Choice(['csv', 'sql', 'both']),
+              default='csv', help='Output format: csv, sql (INSERT statements), or both')
+def generate(schema_file: Path, output_dir: Path, seed: Optional[int],
+            chunk_size: Optional[int], compress: bool, quiet: bool,
+            validate_only: bool, stats: bool, output_format: str):
     """Generate mock data from a YAML schema file.
     
     SCHEMA_FILE: Path to the YAML schema definition file
@@ -83,7 +85,8 @@ def generate(schema_file: Path, output_dir: Path, seed: Optional[int],
             schema=schema,
             output_dir=output_dir,
             seed=seed,
-            verbose=verbose
+            verbose=verbose,
+            output_format=output_format
         )
         
         # Set compression if requested

@@ -100,13 +100,16 @@ class SchemaParser:
             
         for col_name, col_data in column_data.items():
             columns[col_name] = self._parse_column(table_name, col_name, col_data, default_locale)
-            
-        return TableDef(
-            name=table_name,
-            rows=rows,
-            columns=columns,
-            chunk_size=table_data.get("chunk_size", 100_000)
-        )
+
+        try:
+            return TableDef(
+                name=table_name,
+                rows=rows,
+                columns=columns,
+                chunk_size=table_data.get("chunk_size", 100_000)
+            )
+        except ValueError as e:
+            raise SchemaValidationError(str(e))
     
     def _parse_column(self, table_name: str, col_name: str, col_data: Dict[str, Any], default_locale: str) -> ColumnDef:
         """Parse a column definition."""
@@ -133,47 +136,50 @@ class SchemaParser:
             )
         
         # Extract all known parameters
-        column = ColumnDef(
-            name=col_name,
-            type=col_type,
-            primary_key=col_data.get("primary_key", False),
-            unique=col_data.get("unique", False),
-            nullable=col_data.get("nullable", True),
-            
-            # Numeric parameters
-            min_value=col_data.get("min") or col_data.get("min_value"),
-            max_value=col_data.get("max") or col_data.get("max_value"),
-            precision=col_data.get("precision"),
-            scale=col_data.get("scale"),
-            
-            # String parameters
-            min_length=col_data.get("min_length"),
-            max_length=col_data.get("max_length"),
-            prefix=col_data.get("prefix"),
-            suffix=col_data.get("suffix"),
-            
-            # Boolean parameters
-            true_pct=col_data.get("true_pct"),
-            
-            # Enum parameters
-            values=col_data.get("values"),
-            weights=col_data.get("weights"),
-            
-            # Temporal parameters
-            start=col_data.get("start"),
-            end=col_data.get("end"),
-            after=col_data.get("after"),
-            
-            # Reference parameters
-            table=col_data.get("table"),
-            column=col_data.get("column"),
-            
-            # Distribution
-            distribution=distribution,
-            
-            # Locale
-            locale=col_data.get("locale", default_locale),
-        )
+        try:
+            column = ColumnDef(
+                name=col_name,
+                type=col_type,
+                primary_key=col_data.get("primary_key", False),
+                unique=col_data.get("unique", False),
+                nullable=col_data.get("nullable", True),
+
+                # Numeric parameters
+                min_value=col_data.get("min") or col_data.get("min_value"),
+                max_value=col_data.get("max") or col_data.get("max_value"),
+                precision=col_data.get("precision"),
+                scale=col_data.get("scale"),
+
+                # String parameters
+                min_length=col_data.get("min_length"),
+                max_length=col_data.get("max_length"),
+                prefix=col_data.get("prefix"),
+                suffix=col_data.get("suffix"),
+
+                # Boolean parameters
+                true_pct=col_data.get("true_pct"),
+
+                # Enum parameters
+                values=col_data.get("values"),
+                weights=col_data.get("weights"),
+
+                # Temporal parameters
+                start=col_data.get("start"),
+                end=col_data.get("end"),
+                after=col_data.get("after"),
+
+                # Reference parameters
+                table=col_data.get("table"),
+                column=col_data.get("column"),
+
+                # Distribution
+                distribution=distribution,
+
+                # Locale
+                locale=col_data.get("locale", default_locale),
+            )
+        except ValueError as e:
+            raise SchemaValidationError(str(e))
         
         # Store any extra parameters
         known_params = {
