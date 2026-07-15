@@ -7,7 +7,7 @@ name = "mockmyschema"
 version = "1.0.0"
 description = "Generate realistic mock data from YAML schema definitions"
 readme = "README.md"
-license = "MIT"
+license = {text = "MIT"}
 authors = [
     {name = "Radhakrishnan", email = "admin@datacrackers.ai"},
 ]
